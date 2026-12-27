@@ -89,30 +89,30 @@ footer{font-size:13px;color:var(--soft);padding:10px 4px 0;line-height:1.5}
 <footer><p>Tap a row for its dates. A blinking lamp is the next departure, a green lamp is where he is now.</p></footer>
 </main>
 
-<!-- FOR CLAUDE: every trip is one line below. To add one, add a line in date order: city, country, two-letter country code, first day, last day, and "new":1 only if it is the first row for a country he has not been to. City names up to 12 letters fit the tiles. Change nothing else: the board, the countdown, Arrivals and the counters all follow. Cities and dates only: no hotels, flight numbers or booking details, because this page is public. -->
+<!-- FOR CLAUDE: every place is one line in "rows" below: city, country, two-letter country code, first day, last day. Add or remove one with tools/add_trip.py beside this page (github.com/troyhill07/departures, branch gh-pages), or by hand in date order. The board works out the rest: the countdown, Arrivals, the counters, and which places are new countries, from "seen" (the codes he has been to; "been" counts 16 because England and Wales count as two). City names up to 12 letters fit the tiles. Cities and dates only: no hotels, flight numbers or booking codes, because this page is public. The same file lives in two places, so save both: the Claude artifact and the gh-pages branch. -->
 <script type="application/json" id="trips">
-{"been":16,"goal":197,"rows":[
-{"city":"Frankfurt","land":"Germany","cc":"DE","from":"2027-01-14","to":"2027-01-14","new":1},
-{"city":"Singapore","land":"Singapore","cc":"SG","from":"2027-01-15","to":"2027-01-19","new":1},
-{"city":"Kuala Lumpur","land":"Malaysia","cc":"MY","from":"2027-01-19","to":"2027-01-23","new":1},
+{"been":16,"goal":197,"seen":["GB","FR","ES","PT","CH","AT","IT","DK","TR","EG","GR","MK","US","PL","IE"],"rows":[
+{"city":"Frankfurt","land":"Germany","cc":"DE","from":"2027-01-14","to":"2027-01-14"},
+{"city":"Singapore","land":"Singapore","cc":"SG","from":"2027-01-15","to":"2027-01-19"},
+{"city":"Kuala Lumpur","land":"Malaysia","cc":"MY","from":"2027-01-19","to":"2027-01-23"},
 {"city":"Zurich","land":"Switzerland","cc":"CH","from":"2027-01-24","to":"2027-01-24"},
 {"city":"Nice","land":"France","cc":"FR","from":"2027-02-05","to":"2027-02-08"},
-{"city":"Monaco","land":"Monaco","cc":"MC","from":"2027-02-07","to":"2027-02-07","new":1},
-{"city":"Luxembourg","land":"Luxembourg","cc":"LU","from":"2027-02-12","to":"2027-02-13","new":1},
+{"city":"Monaco","land":"Monaco","cc":"MC","from":"2027-02-07","to":"2027-02-07"},
+{"city":"Luxembourg","land":"Luxembourg","cc":"LU","from":"2027-02-12","to":"2027-02-13"},
 {"city":"Milan","land":"Italy","cc":"IT","from":"2027-02-25","to":"2027-02-26"},
-{"city":"Budapest","land":"Hungary","cc":"HU","from":"2027-03-22","to":"2027-03-25","new":1},
-{"city":"Vilnius","land":"Lithuania","cc":"LT","from":"2027-03-25","to":"2027-03-27","new":1},
-{"city":"Amsterdam","land":"Netherlands","cc":"NL","from":"2027-04-03","to":"2027-04-05","new":1},
-{"city":"Bucharest","land":"Romania","cc":"RO","from":"2027-04-09","to":"2027-04-11","new":1},
-{"city":"Valletta","land":"Malta","cc":"MT","from":"2027-04-11","to":"2027-04-13","new":1},
-{"city":"Prague","land":"Czechia","cc":"CZ","from":"2027-05-09","to":"2027-05-10","new":1},
+{"city":"Budapest","land":"Hungary","cc":"HU","from":"2027-03-22","to":"2027-03-25"},
+{"city":"Vilnius","land":"Lithuania","cc":"LT","from":"2027-03-25","to":"2027-03-27"},
+{"city":"Amsterdam","land":"Netherlands","cc":"NL","from":"2027-04-03","to":"2027-04-05"},
+{"city":"Bucharest","land":"Romania","cc":"RO","from":"2027-04-09","to":"2027-04-11"},
+{"city":"Valletta","land":"Malta","cc":"MT","from":"2027-04-11","to":"2027-04-13"},
+{"city":"Prague","land":"Czechia","cc":"CZ","from":"2027-05-09","to":"2027-05-10"},
 {"city":"Cologne","land":"Germany","cc":"DE","from":"2027-05-20","to":"2027-05-22"},
-{"city":"Riga","land":"Latvia","cc":"LV","from":"2027-05-22","to":"2027-05-25","new":1},
+{"city":"Riga","land":"Latvia","cc":"LV","from":"2027-05-22","to":"2027-05-25"},
 {"city":"Łódź","land":"Poland","cc":"PL","from":"2027-06-10","to":"2027-06-13"},
 {"city":"Gdańsk","land":"Poland","cc":"PL","from":"2027-06-13","to":"2027-06-15"},
 {"city":"Benidorm","land":"Spain","cc":"ES","from":"2027-06-19","to":"2027-06-26"},
-{"city":"Stockholm","land":"Sweden","cc":"SE","from":"2027-09-24","to":"2027-09-26","new":1},
-{"city":"Tallinn","land":"Estonia","cc":"EE","from":"2027-09-26","to":"2027-09-28","new":1}
+{"city":"Stockholm","land":"Sweden","cc":"SE","from":"2027-09-24","to":"2027-09-26"},
+{"city":"Tallinn","land":"Estonia","cc":"EE","from":"2027-09-26","to":"2027-09-28"}
 ]}
 </script>
 <script>
@@ -141,15 +141,15 @@ footer{font-size:13px;color:var(--soft);padding:10px 4px 0;line-height:1.5}
   const draw = () => {
     const q = new URLSearchParams(location.search).get('now'), n = new Date(), iso = /^\d{4}-\d\d-\d\d/.test(q || '') ? q.slice(0, 10) : `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`, t = num(iso); shown = iso;
     const rows = D.rows.slice().sort((a, b) => num(a.from) - num(b.from) || num(a.to) - num(b.to));
-    let no = D.been; rows.forEach(r => { r.no = r.new ? ++no : 0 });
-    const total = no, have = D.been + rows.filter(r => r.new && num(r.from) <= t).length;
+    /* a new country: one he has not seen, the first time it comes up. "new" on a row overrides that */ let no = D.been; const got = new Set(D.seen || []); rows.forEach(r => { r.isNew = r.new === 1 || (r.new !== 0 && !!D.seen && !got.has(r.cc)); got.add(r.cc); r.no = r.isNew ? ++no : 0 });
+    const total = no, have = D.been + rows.filter(r => r.isNew && num(r.from) <= t).length;
     const done = rows.filter(r => num(r.to) < t), open = rows.filter(r => num(r.to) >= t), here = open.filter(r => num(r.from) <= t).pop() || null, next = open.find(r => num(r.from) > t) || null;
     { const [y, m, d] = parts(iso); $('#today').textContent = `${d} ${MON[m - 1]} ${y}` }
     /* the big board: where he is, or how long until he leaves */
     const big = (k, a, b, cap, say, lamp) => { const N = $('#next'); row = 0; const one = `<div class="g line" aria-hidden="true">${tiles(a, 12)}</div>`; row = 1; const two = `<div class="g line" aria-hidden="true">${tiles(b, 12)}</div>`; N.innerHTML = `<p class="k" aria-hidden="true"><span class="lamp ${lamp}"></span>${k}</p>${one}${two}<p class="cap">${cap}</p>`; N.setAttribute('aria-label', say) };
     const place = r => `${flag(r.cc)} ${esc(r.city)}${r.land === r.city ? '' : ', ' + esc(r.land)}`;
     if (here) big('There now', here.city, 'THERE NOW', `${place(here)} · ${here.from === here.to ? 'for the day' : 'until ' + weekday(here.to).replace(/ \d{4}$/, '')}${next ? ` · next: ${esc(next.city)}` : ''}`, `There now: ${here.city}, ${here.land}, ${words(here)}`, 'here');
-    else if (next) { const k = num(next.from) - t; big('Next departure', next.city, k === 1 ? 'TOMORROW' : `${k} DAYS`, `${place(next)} · ${weekday(next.from)}${next.new ? ` · country ${next.no}` : ''}`, `Next departure: ${next.city}, ${next.land}, ${weekday(next.from)}, ${k === 1 ? 'tomorrow' : `in ${k} days`}`, 'next') }
+    else if (next) { const k = num(next.from) - t; big('Next departure', next.city, k === 1 ? 'TOMORROW' : `${k} DAYS`, `${place(next)} · ${weekday(next.from)}${next.isNew ? ` · country ${next.no}` : ''}`, `Next departure: ${next.city}, ${next.land}, ${weekday(next.from)}, ${k === 1 ? 'tomorrow' : `in ${k} days`}`, 'next') }
     else big('All landed', 'ALL LANDED', 'MORE SOON', 'Every trip on this board is done. More trips soon.', 'All landed. More trips soon.', '');
     /* the counters: been, booked, the whole world */
     row = 2; const cnt = (k, t, v) => `<div class="${k}"><b>${t}</b>${run(String(v).padStart(3, '0'), 3)}</div>`;
@@ -157,14 +157,14 @@ footer{font-size:13px;color:var(--soft);padding:10px 4px 0;line-height:1.5}
     $('#count').innerHTML = cnt('been', 'Countries visited', have) + cnt('soon', 'Booked', total) + cnt('all', 'In the world', D.goal);
     /* the rows */
     row = 3; rowsNow = [];
-    const line = (r, past) => { const k = num(r.from) - t, now = !past && k <= 0, [, m, d] = parts(r.from), say = `${r.city}, ${r.land}, ${words(r)}, ${past ? 'landed' : now ? 'there now' : k === 1 ? 'tomorrow' : `in ${k} days`}${r.new ? `, country ${r.no}` : ''}`, i = rowsNow.push({ r, say: past ? 'Landed' : now ? 'There now' : k === 1 ? 'Leaves tomorrow' : `In ${k} days` }) - 1, h = `<li><button type="button" class="row${now ? ' here' : ''}" data-n="${i}" aria-label="${esc(say)}" aria-expanded="false"><span class="fl" aria-hidden="true">${flag(r.cc)}</span>${run(String(d).padStart(2, '0') + MON[m - 1], 5)}${run(r.city, 12)}${run(past ? '' : now ? 'NOW' : String(k), 3, 'days', 1)}<span class="lamp${past ? ' in' : now ? ' here' : r === next ? ' next' : ''}" aria-hidden="true"></span></button></li>`; row++; return h };
+    const line = (r, past) => { const k = num(r.from) - t, now = !past && k <= 0, [, m, d] = parts(r.from), say = `${r.city}, ${r.land}, ${words(r)}, ${past ? 'landed' : now ? 'there now' : k === 1 ? 'tomorrow' : `in ${k} days`}${r.isNew ? `, country ${r.no}` : ''}`, i = rowsNow.push({ r, say: past ? 'Landed' : now ? 'There now' : k === 1 ? 'Leaves tomorrow' : `In ${k} days` }) - 1, h = `<li><button type="button" class="row${now ? ' here' : ''}" data-n="${i}" aria-label="${esc(say)}" aria-expanded="false"><span class="fl" aria-hidden="true">${flag(r.cc)}</span>${run(String(d).padStart(2, '0') + MON[m - 1], 5)}${run(r.city, 12)}${run(past ? '' : now ? 'NOW' : String(k), 3, 'days', 1)}<span class="lamp${past ? ' in' : now ? ' here' : r === next ? ' next' : ''}" aria-hidden="true"></span></button></li>`; row++; return h };
     $('#info').hidden = true; $('main').insertBefore($('#info'), $('footer'));
     $('#board').innerHTML = open.map(r => line(r)).join(''); $('#boardwrap').hidden = !open.length;
     $('#landed').hidden = !done.length; $('#landed ul').innerHTML = done.slice().reverse().map(r => line(r, 1)).join('');
     clack();
   };
   /* a tap on a row opens its dates in words under it */
-  document.addEventListener('click', e => { const b = e.target.closest('.row'); if (!b) return; const I = $('#info'), was = b.getAttribute('aria-expanded') === 'true'; document.querySelectorAll('.row[aria-expanded=true]').forEach(x => x.setAttribute('aria-expanded', 'false')); if (was) { I.hidden = true; return } const { r, say } = rowsNow[+b.dataset.n]; I.innerHTML = `<b>${flag(r.cc)} ${esc(r.city)}</b>${r.land === r.city ? '' : ', ' + esc(r.land)}<br>${words(r)} · ${say}${r.new ? ` · Country ${r.no}` : ''}`; b.parentNode.after(I); I.hidden = false; b.setAttribute('aria-expanded', 'true') });
+  document.addEventListener('click', e => { const b = e.target.closest('.row'); if (!b) return; const I = $('#info'), was = b.getAttribute('aria-expanded') === 'true'; document.querySelectorAll('.row[aria-expanded=true]').forEach(x => x.setAttribute('aria-expanded', 'false')); if (was) { I.hidden = true; return } const { r, say } = rowsNow[+b.dataset.n]; I.innerHTML = `<b>${flag(r.cc)} ${esc(r.city)}</b>${r.land === r.city ? '' : ', ' + esc(r.land)}<br>${words(r)} · ${say}${r.isNew ? ` · Country ${r.no}` : ''}`; b.parentNode.after(I); I.hidden = false; b.setAttribute('aria-expanded', 'true') });
   $('#sound').addEventListener('click', () => sound(!loud)); document.addEventListener('visibilitychange', () => { if (ac && loud) document.hidden ? ac.suspend() : ac.resume() });
   const tick = () => { const n = new Date(), p = v => String(v).padStart(2, '0'); $('#clock').textContent = `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`; if (!new URLSearchParams(location.search).get('now') && shown && shown !== `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`) draw() };
   draw(); tick(); setInterval(tick, 1000);
